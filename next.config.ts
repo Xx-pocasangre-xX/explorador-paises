@@ -1,9 +1,12 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  images: {
+    // Banderas servidas por flagcdn.com
+    remotePatterns: [{ protocol: "https", hostname: "flagcdn.com" }],
+  },
   turbopack: {
     rules: {
       "*.css": {
