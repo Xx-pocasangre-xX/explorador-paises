@@ -1,57 +1,74 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useSyncExternalStore } from "react";
+
+const EMPTY: string[] = [];
 
 const STORAGE_KEY = "mundo-explorer:favoritos";
 const EVENT = "favorites-changed";
 
-function readStorage(): string[] {
+// Cacheamos el último valor leído para que el "snapshot" sea estable
+// (useSyncExternalStore exige devolver la misma referencia si no cambió).
+let lastRaw: string | null | undefined;
+let lastValue: string[] = [];
+
+function getSnapshot(): string[] {
+  const raw = window.localStorage.getItem(STORAGE_KEY);
+  if (raw === lastRaw) return lastValue;
+  lastRaw = raw;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed)
+    lastValue = Array.isArray(parsed)
       ? parsed.filter((x): x is string => typeof x === "string")
       : [];
   } catch {
-    return [];
+    lastValue = [];
   }
+  return lastValue;
+}
+
+// En el servidor no existe localStorage: devolvemos null = "aún no cargado".
+function getServerSnapshot(): null {
+  return null;
+}
+
+function subscribe(onChange: () => void) {
+  window.addEventListener("storage", onChange); // otras pestañas
+  window.addEventListener(EVENT, onChange); // esta pestaña
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(EVENT, onChange);
+  };
+}
+
+function write(next: string[]) {
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  window.dispatchEvent(new Event(EVENT));
 }
 
 /**
- * Favoritos guardados en localStorage.
- * - useState guarda la lista en memoria.
- * - useEffect la carga al montar y se suscribe a cambios (otras pestañas
- *   y otros componentes de la misma página) para mantener todo sincronizado.
+ * Favoritos guardados en localStorage, sincronizados entre todos los
+ * componentes y pestañas mediante useSyncExternalStore.
  */
 export function useFavorites() {
-  const [favorites, setFavorites] = useState<string[]>([]);
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    const sync = () => setFavorites(readStorage());
-    sync();
-    setLoaded(true);
-    window.addEventListener("storage", sync);
-    window.addEventListener(EVENT, sync);
-    return () => {
-      window.removeEventListener("storage", sync);
-      window.removeEventListener(EVENT, sync);
-    };
-  }, []);
+  const snapshot = useSyncExternalStore<string[] | null>(
+    subscribe,
+    getSnapshot,
+    getServerSnapshot,
+  );
+  const favorites = snapshot ?? EMPTY;
+  const loaded = snapshot !== null;
 
   const toggle = useCallback((code: string) => {
-    const current = readStorage();
-    const next = current.includes(code)
-      ? current.filter((c) => c !== code)
-      : [...current, code];
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    window.dispatchEvent(new Event(EVENT));
+    const current = getSnapshot();
+    write(
+      current.includes(code)
+        ? current.filter((c) => c !== code)
+        : [...current, code],
+    );
   }, []);
 
-  const clear = useCallback(() => {
-    window.localStorage.removeItem(STORAGE_KEY);
-    window.dispatchEvent(new Event(EVENT));
-  }, []);
+  const clear = useCallback(() => write([]), []);
 
   const isFavorite = useCallback(
     (code: string) => favorites.includes(code),
