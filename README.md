@@ -8,7 +8,7 @@ fronteras…) y guardar favoritos.
 Proyecto de la actividad *“Implementación de Aplicación Next.js mediante Vibe
 Coding”* del bootcamp **Full Stack Junior 36 de Kodigo**.
 
-🔗 **Demo en producción:** https://explorador-paises.vercel.app
+🔗 **Demo en producción:** https://explorador-paises-three.vercel.app
 
 📒 **Bitácora de Vibe Coding:** [VIBE_CODING.md](./VIBE_CODING.md)
 

@@ -199,6 +199,19 @@ equipo. Se fijó `turbopack.root` en `next.config.ts`.
 - Prueba manual en Chrome: búsqueda, filtro, favoritos (con el contador del
   navbar), detalle, fronteras y vista móvil ✅
 
+### Iteración 7: despliegue en producción
+
+1. Repositorio público creado con GitHub CLI: `gh repo create explorador-paises --public`.
+2. Inicio sesión en Vercel (`npx vercel login`, método de dispositivo).
+3. Primer despliegue: `npx vercel --prod --yes`. Vercel detectó Next.js
+   automáticamente y no hizo falta configurar variables de entorno.
+4. Verificación con `curl` de todas las rutas en la URL pública (200, y 404 en
+   un código inexistente de la API).
+5. El repositorio quedó conectado al proyecto de Vercel, así que cada `git push` a
+   `main` genera un nuevo despliegue automáticamente.
+
+🔗 Producción: https://explorador-paises-three.vercel.app
+
 ---
 
 ## 4. Decisiones técnicas (resumen)
